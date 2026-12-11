@@ -1,0 +1,10 @@
+services:
+  clip-ai:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - MAX_UPLOAD_MB=800
+      - CLIP_SECONDS=45

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clip AI — Create Shorts</title>
+<style>
+:root{color-scheme:dark;--bg:#090b12;--panel:#121622;--line:#292e3d;--muted:#9ba1b4;--purple:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f6f5fb;font:15px Inter,system-ui,Arial}
+.shell{display:flex;min-height:100vh}.side{width:230px;background:#10131d;border-right:1px solid var(--line);padding:28px 18px}
+.logo{font-size:25px;font-weight:850;margin-bottom:48px}.logo span{color:var(--purple)}
+.nav{padding:13px 14px;border-radius:10px;color:#b1b5c5;margin:7px 0}.nav.active{background:#29213e;color:#e0d5ff}
+main{width:min(1050px,100%);padding:35px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:48px}
+.pill{border:1px solid #31533d;background:#14251c;color:#9de6b2;border-radius:30px;padding:8px 12px;font-size:12px}
+h1{font-size:clamp(30px,5vw,46px);margin:0 0 10px}h1 span{color:var(--purple)}
+.sub{color:var(--muted);line-height:1.6;margin:0 0 30px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px}
+label{display:block;font-size:13px;color:#c8cada;margin:0 0 10px}
+.drop{border:1px dashed #56516c;border-radius:13px;padding:28px;text-align:center;background:#0d111b}
+input[type=file]{max-width:100%;margin-top:14px;color:#c7c9d5}
+button{border:0;border-radius:10px;padding:14px 18px;background:linear-gradient(100deg,#8054e8,#a855f7);color:white;font-weight:750;cursor:pointer}
+button:disabled{opacity:.5;cursor:wait}.generate{width:100%;margin-top:18px}
+.hint,.status{font-size:13px;color:var(--muted);margin-top:14px;line-height:1.5}.status{color:#d5c8ff;min-height:22px}
+h2{font-size:19px;margin:32px 0 15px}.clips{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.clip{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+video{width:100%;max-height:360px;aspect-ratio:9/16;object-fit:contain;background:#050609;border-radius:9px}
+.clip h3{font-size:14px}.clip p{font-size:12px;color:var(--muted)}.download{display:inline-block;margin-top:8px;color:#cdbdff}
+@media(max-width:720px){.side{display:none}main{padding:20px}.clips{grid-template-columns:1fr}.top{margin-bottom:35px}}
+</style></head>
+<body><div class="shell"><aside class="side"><div class="logo">clip<span>AI.</span></div><div class="nav active">✦ Create clips</div><div class="nav">▣ My projects</div><div class="nav">⚙ Settings</div></aside>
+<main><div class="top"><strong>Dashboard</strong><span class="pill">● Personal workspace</span></div>
+<h1>Turn long videos into <span>Shorts.</span></h1><p class="sub">Upload a video you own or have permission to edit. Clip AI will create three vertical clips.</p>
+<section class="panel"><label for="video">Choose a video file</label><div class="drop"><strong>Upload your video</strong><p class="hint">MP4, MOV, MKV, WEBM, M4V or AVI</p><input id="video" type="file" accept="video/*"></div>
+<button class="generate" id="go">✦ Generate 3 Shorts</button><div class="status" id="status" role="status"></div>
+<p class="hint">This starter version selects three spaced sections; AI highlight selection and captions are not connected yet.</p></section>
+<h2>Your generated clips</h2><div class="clips" id="clips"><p class="hint">Your clips will appear here after processing.</p></div>
+</main></div>
+<script>
+const go=document.querySelector('#go'),statusEl=document.querySelector('#status'),clips=document.querySelector('#clips');
+go.onclick=async()=>{const f=document.querySelector('#video').files[0];if(!f){statusEl.textContent='Choose a video first.';return}
+go.disabled=true;statusEl.textContent='Uploading video…';clips.innerHTML='';
+try{const fd=new FormData();fd.append('file',f);const res=await fetch('/api/jobs',{method:'POST',body:fd});const data=await res.json();if(!res.ok)throw Error(data.detail||'Upload failed');
+statusEl.textContent='Video uploaded. Creating clips…';let done=false;
+while(!done){await new Promise(r=>setTimeout(r,1800));const p=await fetch('/api/jobs/'+data.id);const j=await p.json();
+if(j.status==='complete'){done=true;statusEl.textContent='Your three clips are ready.';clips.innerHTML=j.clips.map(c=>`<article class="clip"><video controls src="${c.url}"></video><h3>${c.title}</h3><p>Starts at ${c.start}s · ${c.duration}s long</p><a class="download" href="${c.url}" download>Download clip ↓</a></article>`).join('')}
+if(j.status==='error'){done=true;throw Error(j.error||'Processing failed')}
+}
+}catch(e){statusEl.textContent='Sorry: '+e.message}finally{go.disabled=false}
+};
+</script></body></html>
